@@ -27,10 +27,22 @@ document.addEventListener('DOMContentLoaded', () => {
         "Try again! Clover... 🍀",
         "Are you sure? 🤔",
         "Think again... 🥰",
-        "Maybe Yes? 💖"
+        "Maybe Yes? 💖",
+        "Give up already! 🤣",
+        "Is your mouse broken? 🖱️",
+        "Catch me if you can! 🏃‍♀️",
+        "No is NOT an option! 🛑",
+        "You're making this hard! 😅",
+        "Almost had it! 🤏",
+        "Keep trying... or NOT! 😜",
+        "Yes is right there! ->",
+        "Why so stubborn? ❤️",
+        "I can do this all day! 💃"
     ];
 
     let personName = '';
+    let dodgeCount = 0;
+    let lastTeaseIndex = -1;
 
     // Check for URL parameters on load
     const urlParams = new URLSearchParams(window.location.search);
@@ -65,39 +77,34 @@ document.addEventListener('DOMContentLoaded', () => {
         }, 2000);
     });
 
-    let dodgeCount = 0;
-
     // Dodging Logic for No Button
-    const moveButton = () => {
+    const moveButton = (e) => {
         // Switch to fixed positioning on first interaction to allow free movement
         if (noBtn.style.position !== 'fixed') {
-            // Get current position before switching to fixed to avoid jump
             const rect = noBtn.getBoundingClientRect();
+            noBtn.style.position = 'fixed';
             noBtn.style.left = `${rect.left}px`;
             noBtn.style.top = `${rect.top}px`;
-            noBtn.style.position = 'fixed';
             noBtn.style.margin = '0';
             noBtn.style.zIndex = '9999';
+            noBtn.style.transition = 'all 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275)';
         }
 
-        const padding = 30;
+        const padding = 40;
         const btnWidth = noBtn.offsetWidth;
         const btnHeight = noBtn.offsetHeight;
-
-        // Get Yes button bounds to avoid overlap
         const yesRect = yesBtn.getBoundingClientRect();
 
         let newX, newY;
         let attempts = 0;
-        const maxAttempts = 50; // Increased attempts for better placement
+        const maxAttempts = 50;
 
         do {
             newX = Math.random() * (window.innerWidth - btnWidth - padding * 2) + padding;
             newY = Math.random() * (window.innerHeight - btnHeight - padding * 2) + padding;
             attempts++;
 
-            // Check for overlap with 'Yes' button area (with generous buffer)
-            const buffer = 80;
+            const buffer = 100;
             const isOverlappingYes = (
                 newX < yesRect.right + buffer &&
                 newX + btnWidth > yesRect.left - buffer &&
@@ -105,10 +112,14 @@ document.addEventListener('DOMContentLoaded', () => {
                 newY + btnHeight > yesRect.top - buffer
             );
 
-            // Also avoid jumping directly under the cursor
-            // (Simplified: just check a few more positions if it's too close to the center)
+            // Also avoid the current mouse position if possible
+            const mouseBuffer = 100;
+            const isNearMouse = e && (
+                Math.abs(newX + btnWidth / 2 - e.clientX) < mouseBuffer &&
+                Math.abs(newY + btnHeight / 2 - e.clientY) < mouseBuffer
+            );
 
-            if (!isOverlappingYes || attempts >= maxAttempts) break;
+            if ((!isOverlappingYes && !isNearMouse) || attempts >= maxAttempts) break;
         } while (true);
 
         noBtn.style.left = `${newX}px`;
@@ -116,14 +127,26 @@ document.addEventListener('DOMContentLoaded', () => {
 
         dodgeCount++;
 
-        // Update tease text based on count
+        // Select a different tease every time
+        let teaseIndex;
+        do {
+            teaseIndex = Math.floor(Math.random() * teases.length);
+        } while (teaseIndex === lastTeaseIndex);
+
+        lastTeaseIndex = teaseIndex;
+        teaseText.textContent = teases[teaseIndex];
+
         if (dodgeCount >= 10) {
-            teaseText.textContent = "Okay, you're persistent! But still No! 😂";
-            teaseText.style.color = "#c9184a";
-            teaseText.style.fontSize = "1.2rem";
+            teaseText.style.color = "#ff4d6d";
+            teaseText.style.fontWeight = "800";
+            teaseText.style.transform = "scale(1.1)";
         } else {
-            teaseText.textContent = teases[Math.floor(Math.random() * teases.length)];
+            // Reset styles if dodgeCount drops below 10 (e.g., if logic changes or for consistency)
+            teaseText.style.color = ""; // Reset to default
+            teaseText.style.fontWeight = ""; // Reset to default
+            teaseText.style.transform = ""; // Reset to default
         }
+
 
         // Playful rotation and scale
         const rotation = (Math.random() - 0.5) * 40;
@@ -135,9 +158,13 @@ document.addEventListener('DOMContentLoaded', () => {
     };
 
     noBtn.addEventListener('mouseover', moveButton);
+    noBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        moveButton(e);
+    });
     noBtn.addEventListener('touchstart', (e) => {
         e.preventDefault();
-        moveButton();
+        moveButton(e.touches[0]);
     });
 
     yesBtn.addEventListener('click', () => {
